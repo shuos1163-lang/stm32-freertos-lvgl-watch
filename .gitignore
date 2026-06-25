@@ -1,0 +1,30 @@
+# 编译产物
+build/
+Debug/
+Release/
+*.o
+*.obj
+*.elf
+*.hex
+*.bin
+*.map
+*.axf
+*.lst
+
+# IDE/本地配置
+.vscode/
+.idea/
+*.uvguix.*
+*.uvoptx
+*.dep
+*.bak
+
+# Python/缓存
+__pycache__/
+*.pyc
+.venv*/
+venv/
+env/
+
+# 日志
+*.log

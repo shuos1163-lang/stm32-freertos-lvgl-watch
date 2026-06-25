@@ -1,0 +1,67 @@
+智能手表开发教程
+郑州西亚斯学院
+RTOS操作系统课程组
+2026年6月6日星期六
+CubeMX任务设计
+根据设计分为主盘任务HomeTask、屏幕刷新任务TaskLvgl为例说明智能手表开发过程，配置任务如下图所示：
+这里主要根基你的设计设置任务名称、优先级、任务栈大小、任务的入口函数(任务的逻辑实现写到函数中)。
+二、加入软件定时器配置
+项目需要定时(软件定时器Timer)获取RTC时间，根据需要可以将软件定时器设置如下：
+这里主要根据你的设计设置软件定时器名称、回调函数(定时业务逻辑实现写到回调函数中)。
+三、加入同步时间队列配置
+项目需要在软件定时器Timer中使用队列(Queue)发送RTC时间到主表盘屏幕任务，根据需要可以将队列设置如下：
+这里主要根据你的设计设置队列名称、队列长度、队列元素占空间大小。
+四、加入互斥信号量配置
+项目需要在刷新屏幕任务、手势相应等功能中互斥信号量，保护屏幕资源的使用根据需要可以将信号量设置如下：
+这里主要配置信号量的名称
+五、生成项目的代码
+点击”GENERATE CODE”按钮
+六、编写主表盘任务的逻辑代码
+根据设计可以将任务代码：
+改写如下：
+void StartHomeTask(void *argument)
+{
+lv_obj_t * scr_home = lv_scr_act();
+lv_obj_t * clock_label = lv_label_create(scr_home);
+lv_obj_set_style_text_font(clock_label, &lv_font_montserrat_24, 0);
+lv_label_set_text_fmt(clock_label, "TIME");
+lv_obj_align(clock_label, LV_ALIGN_CENTER, 0, -20);
+char cnt[32];
+for (;;)
+{
+osMessageQueueGet(rtcTimerQueueHandle,&cnt,0,osWaitForever);
+lv_label_set_text_fmt(clock_label, cnt);
+osDelay(50);
+}
+}
+七、编写软件定时器业务逻辑代码
+根据设计将软件定时器的回调函数代码编写如下：
+void RtcTimer(void *argument)
+{
+RTC_TimeTypeDef sTime;
+HAL_RTC_GetTime(&hrtc, &sTime, RTC_FORMAT_BIN);
+HAL_RTC_GetDate(&hrtc, (RTC_DateTypeDef*)0, RTC_FORMAT_BIN);
+char cnt[17];
+sprintf(cnt,"RTC TIME %02d:%02d:%02d", sTime.Hours, sTime.Minutes, sTime.Seconds);
+osMessageQueuePut(rtcTimerQueueHandle,&cnt,0,osWaitForever);//发送内容到队列
+}
+八、编写刷新屏幕任务代码
+将任务函数如下：
+void StartTaskLvgl(void *argument)
+{
+for(;;)
+{
+osMutexAcquire(lvgl_mutex, osWaitForever);
+lv_task_handler();
+osMutexRelease(lvgl_mutex);
+osDelay(10);
+}
+}
+九、启动软件定时器
+需要在main.c的main方法中启动任务调度器(osKernelStart())之前调用启动软件定时器的功能：
+osTimerStart(rtcTimerHandle,500);//启动软件定时器
+lv_init();
+lv_port_disp_init();
+lv_port_indev_init();
+osKernelStart();//启动RTOS内核，相当于执行FreeRTOS的任务调度器
+十、编译与调试程序
